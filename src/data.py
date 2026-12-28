@@ -2,7 +2,12 @@
 import re
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
+from sklearn.model_selection import StratifiedGroupKFold, train_test_split
+
+# rows with the same values here show the same explanation to the model
+TEXT_KEY = ["QuestionId", "MC_Answer", "StudentExplanation"]
 
 
 def load_data(data_dir="data"):
@@ -61,3 +66,33 @@ def preprocess(df, correct_answers):
         + " explanation " + df["StudentExplanation"].map(clean_text)
     )
     return df
+
+
+def load_clean_train(data_dir="data"):
+    """Training table as used in Assignment 1: target added, exact copies dropped.
+
+    Copies that carry different labels are kept, they are real label noise.
+    """
+    train, _ = load_data(data_dir)
+    train = add_target(train)
+    return train.drop_duplicates(subset=TEXT_KEY + ["target"]).reset_index(drop=True)
+
+
+def make_splits(train):
+    """Split into (tr, holdout, fold_ids).
+
+    holdout:  the 20 % validation set of Assignment 1, scored only once at the end.
+    fold_ids: for every row of tr, the fold (0-4) in which it is validated. Rows with
+              the same text share a fold, so no fold is tested on a text it has seen.
+    """
+    tr, holdout = train_test_split(
+        train, test_size=0.2, random_state=42, stratify=train["Category"]
+    )
+    tr, holdout = tr.reset_index(drop=True), holdout.reset_index(drop=True)
+
+    groups = tr.groupby(TEXT_KEY).ngroup()
+    fold_ids = np.empty(len(tr), dtype=int)
+    folds = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)
+    for fold, (_, valid_rows) in enumerate(folds.split(tr, tr["Category"], groups)):
+        fold_ids[valid_rows] = fold
+    return tr, holdout, fold_ids
