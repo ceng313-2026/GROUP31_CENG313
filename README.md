@@ -132,3 +132,7 @@ For Assignment 2, use [`kaggle_submit_a2.py`](kaggle_submit_a2.py) in the same w
 | 28 Dec 2026 | Enes | Clean training table, hold-out and 5-fold splits, DeBERTa training code |
 | 29 Dec 2026 | Enes | DeBERTa fold 0 and hold-out predictions, Kaggle script for Assignment 2 |
 | 29 Dec 2026 | Marziye | Cross-validation, per-question TF-IDF models and their experiments, blend, final comparison, error analysis, README |
+
+## Use of AI tools
+
+Generative AI was used as an assistant for debugging and editing text in this project. All experiments, runs, Kaggle submissions, and model decisions were carried out by our group; no public Kaggle notebooks were copied.
