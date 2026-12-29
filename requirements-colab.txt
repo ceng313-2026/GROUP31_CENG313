@@ -1,0 +1,4 @@
+# Install on Colab before train_transformer.py; everything else is preinstalled there.
+# scikit-learn: other versions build different folds. protobuf: DeBERTa tokenizer needs it.
+scikit-learn==1.9.1
+protobuf==7.37.1

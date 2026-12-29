@@ -1,4 +1,5 @@
 """Tests for the clean training table and the Assignment 2 splits."""
+import hashlib
 from pathlib import Path
 
 import numpy as np
@@ -97,3 +98,11 @@ def test_folds_keep_the_category_proportions(splits):
 def test_splits_are_reproducible(train, splits):
     _, _, again = make_splits(train)
     assert np.array_equal(again, splits[2])
+
+
+@needs_data
+def test_folds_are_the_same_on_every_machine(splits):
+    """scikit-learn 1.6.1 (Colab) deals the same rows into other folds than 1.9.1."""
+    _, _, fold_ids = splits
+    fingerprint = hashlib.md5(",".join(map(str, fold_ids)).encode()).hexdigest()
+    assert fingerprint[:12] == "719155805240", "install the scikit-learn version of requirements.txt"
