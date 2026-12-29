@@ -1,7 +1,7 @@
-"""Assignment 2 submission: DeBERTa blended with the TF-IDF model. Runs on Kaggle without internet.
+"""Assignment 2 submission: DeBERTa blended with one TF-IDF model per question.
 
-Paste into a new notebook on the competition page (GPU on, internet off). Under Input attach the
-competition data and the private dataset with the output of `train_transformer.py --mode full`.
+Runs on Kaggle without internet. Paste into a new notebook on the competition page (GPU on,
+internet off). Under Input attach the competition data and the weights saved by `train_transformer.py --mode full`.
 """
 import glob
 import os
@@ -54,18 +54,24 @@ def preprocess(df):
 
 train, test = preprocess(train), preprocess(test)
 
-# classic model, as in src/models.py
-model = Pipeline([
-    ("tfidf", FeatureUnion([
-        ("word", TfidfVectorizer(ngram_range=(1, 2), min_df=2, sublinear_tf=True)),
-        ("char", TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 5), min_df=3,
-                                 sublinear_tf=True, max_features=100_000)),
-    ])),
-    ("clf", LogisticRegression(C=5.0, max_iter=2000)),
-])
-model.fit(train["text"], train["target"])
-classes = model.classes_
-classic_proba = model.predict_proba(test["text"])
+# classic model: one TF-IDF + logistic regression per question, as in src/models.py
+classes = np.array(sorted(train["target"].unique()))
+classic_proba = np.zeros((len(test), len(classes)))
+for question in test["QuestionId"].unique():
+    model = Pipeline([
+        ("tfidf", FeatureUnion([
+            ("word", TfidfVectorizer(ngram_range=(1, 2), min_df=2, sublinear_tf=True)),
+            ("char", TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 5), min_df=3,
+                                     sublinear_tf=True, max_features=100_000)),
+        ])),
+        ("clf", LogisticRegression(C=5.0, max_iter=2000)),
+    ])
+    train_rows = train[train["QuestionId"] == question]
+    model.fit(train_rows["text"], train_rows["target"])
+    test_rows = np.flatnonzero(test["QuestionId"] == question)
+    # the model only knows the labels of its question, the others keep probability 0
+    classic_proba[np.ix_(test_rows, np.searchsorted(classes, model.classes_))] = (
+        model.predict_proba(test["text"].iloc[test_rows]))
 
 # DeBERTa, as in src/transformer.py
 paths = glob.glob(f"{INPUT_DIR}/**/tokenizer.json", recursive=True)

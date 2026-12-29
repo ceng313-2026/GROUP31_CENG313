@@ -4,14 +4,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 import torch
 from tokenizers import Tokenizer, models, pre_tokenizers
 from transformers import BertConfig, BertForSequenceClassification, PreTrainedTokenizerFast
 
 from src.data import find_correct_answers, load_clean_train, load_data, preprocess
-from src.models import allowed_mask, top3_from_proba, train_baseline
+from src.models import blend, predict_per_question, rank_with_rules, train_per_question
 from src.transformer import predict_transformer
 
 SCRIPT = Path(__file__).resolve().parents[1] / "kaggle_submit_a2.py"
@@ -21,7 +20,9 @@ def write_competition_data(folder):
     folder.mkdir(parents=True)
     kinds = [("good added", "a", "True_Correct", "NA"), ("bad guess", "a", "True_Neither", "NA"),
              ("long wrong", "b", "False_Misconception", "Add"), ("no idea", "b", "False_Neither", "NA")]
-    rows = [(q, f"question {q}", answer, f"{text} {'long ' * (i % 5)}{i}", category, misconception)
+    # the misconception differs per question, so no question has all the labels
+    rows = [(q, f"question {q}", answer, f"{text} {'long ' * (i % 5)}{i}", category,
+             misconception if misconception == "NA" else f"{misconception}{q}")
             for q in (1, 2) for i in range(12) for text, answer, category, misconception in kinds]
     columns = ["QuestionId", "QuestionText", "MC_Answer", "StudentExplanation", "Category", "Misconception"]
     train = pd.DataFrame(rows, columns=columns)
@@ -46,7 +47,7 @@ def write_model(folder, labels):
     )).save_pretrained(folder)
 
 
-def test_submission_equals_the_blend_of_the_src_models(tmp_path):
+def test_submission_equals_the_final_model_of_the_notebook(tmp_path):
     data_dir = tmp_path / "input" / "map-charting-toy"
     model_dir = tmp_path / "input" / "weights" / "deberta_full"
     write_competition_data(data_dir)
@@ -60,11 +61,9 @@ def test_submission_equals_the_blend_of_the_src_models(tmp_path):
 
     answers = find_correct_answers(train)
     train, test = preprocess(train, answers), preprocess(load_data(data_dir)[1], answers)
-    classic = train_baseline(train["text"], train["target"])
-    assert classic.classes_.tolist() == labels
-    proba = 0.5 * predict_transformer(model_dir, test) + 0.5 * classic.predict_proba(test["text"])
-    seen = train.groupby("QuestionId")["target"].agg(set).to_dict()
-    expected = top3_from_proba(proba, np.array(labels), allowed_mask(test, labels, seen))
+    classic = predict_per_question(train_per_question(train), test, labels)
+    proba = blend(predict_transformer(model_dir, test), classic, 0.5)
+    expected = rank_with_rules(proba, test, labels, train)
 
     assert submission.columns.tolist() == ["row_id", "Category:Misconception"]
     assert submission["row_id"].tolist() == test["row_id"].tolist()
