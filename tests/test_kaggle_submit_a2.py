@@ -1,0 +1,71 @@
+"""Runs kaggle_submit_a2.py on a toy input folder and compares it with the src/ code."""
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import torch
+from tokenizers import Tokenizer, models, pre_tokenizers
+from transformers import BertConfig, BertForSequenceClassification, PreTrainedTokenizerFast
+
+from src.data import find_correct_answers, load_clean_train, load_data, preprocess
+from src.models import allowed_mask, top3_from_proba, train_baseline
+from src.transformer import predict_transformer
+
+SCRIPT = Path(__file__).resolve().parents[1] / "kaggle_submit_a2.py"
+
+
+def write_competition_data(folder):
+    folder.mkdir(parents=True)
+    kinds = [("good added", "a", "True_Correct", "NA"), ("bad guess", "a", "True_Neither", "NA"),
+             ("long wrong", "b", "False_Misconception", "Add"), ("no idea", "b", "False_Neither", "NA")]
+    rows = [(q, f"question {q}", answer, f"{text} {'long ' * (i % 5)}{i}", category, misconception)
+            for q in (1, 2) for i in range(12) for text, answer, category, misconception in kinds]
+    columns = ["QuestionId", "QuestionText", "MC_Answer", "StudentExplanation", "Category", "Misconception"]
+    train = pd.DataFrame(rows, columns=columns)
+    train.to_csv(folder / "train.csv", index_label="row_id")
+    test = train.iloc[:, :4].sample(frac=1, random_state=0).reset_index(drop=True)
+    test.loc[0, "StudentExplanation"] = None  # an empty explanation must not crash the submission
+    test.index += 1000
+    test.to_csv(folder / "test.csv", index_label="row_id")
+
+
+def write_model(folder, labels):
+    words = ["[PAD]", "[UNK]", "good", "bad", "long", "yes", "no", "wrong", "idea", "added"]
+    tok = Tokenizer(models.WordLevel({w: i for i, w in enumerate(words)}, unk_token="[UNK]"))
+    tok.pre_tokenizer = pre_tokenizers.Whitespace()
+    PreTrainedTokenizerFast(tokenizer_object=tok, pad_token="[PAD]", unk_token="[UNK]",
+                            model_max_length=20).save_pretrained(folder)
+    torch.manual_seed(0)  # large random weights, so that the predictions differ from row to row
+    BertForSequenceClassification(BertConfig(
+        vocab_size=len(words), hidden_size=32, num_hidden_layers=1, num_attention_heads=2,
+        intermediate_size=32, max_position_embeddings=64, initializer_range=1.0,
+        id2label=dict(enumerate(labels)), label2id={c: i for i, c in enumerate(labels)},
+    )).save_pretrained(folder)
+
+
+def test_submission_equals_the_blend_of_the_src_models(tmp_path):
+    data_dir = tmp_path / "input" / "map-charting-toy"
+    model_dir = tmp_path / "input" / "weights" / "deberta_full"
+    write_competition_data(data_dir)
+    train = load_clean_train(data_dir)
+    labels = sorted(train["target"].unique())
+    write_model(model_dir, labels)
+
+    subprocess.run([sys.executable, str(SCRIPT)], cwd=tmp_path, check=True,
+                   env=os.environ | {"KAGGLE_INPUT": str(tmp_path / "input")})
+    submission = pd.read_csv(tmp_path / "submission.csv")
+
+    answers = find_correct_answers(train)
+    train, test = preprocess(train, answers), preprocess(load_data(data_dir)[1], answers)
+    classic = train_baseline(train["text"], train["target"])
+    assert classic.classes_.tolist() == labels
+    proba = 0.5 * predict_transformer(model_dir, test) + 0.5 * classic.predict_proba(test["text"])
+    seen = train.groupby("QuestionId")["target"].agg(set).to_dict()
+    expected = top3_from_proba(proba, np.array(labels), allowed_mask(test, labels, seen))
+
+    assert submission.columns.tolist() == ["row_id", "Category:Misconception"]
+    assert submission["row_id"].tolist() == test["row_id"].tolist()
+    assert submission["Category:Misconception"].tolist() == [" ".join(row) for row in expected]
