@@ -1,8 +1,11 @@
-"""Baseline models and the label rules."""
+"""Baseline models, label rules, cross-validation and blending."""
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import FeatureUnion, Pipeline
+
+from src.data import find_correct_answers, preprocess
+from src.utils import map_at_3
 
 
 def majority_top3(y_train, n_rows):
@@ -11,7 +14,7 @@ def majority_top3(y_train, n_rows):
     return [top] * n_rows
 
 
-def train_baseline(texts, y, C=5.0):
+def train_baseline(texts, y, C=5.0, class_weight=None):
     """TF-IDF (word + character n-grams) followed by multinomial logistic regression."""
     features = FeatureUnion([
         ("word", TfidfVectorizer(ngram_range=(1, 2), min_df=2, sublinear_tf=True)),
@@ -20,7 +23,7 @@ def train_baseline(texts, y, C=5.0):
     ])
     model = Pipeline([
         ("tfidf", features),
-        ("clf", LogisticRegression(C=C, max_iter=2000)),
+        ("clf", LogisticRegression(C=C, max_iter=2000, class_weight=class_weight)),
     ])
     model.fit(texts, y)
     return model
@@ -54,3 +57,67 @@ def top3_from_proba(proba, classes, allowed=None):
         proba[~allowed] -= 1.0  # probabilities are in [0, 1], so these always rank last
     best = np.argsort(-proba, axis=1)[:, :3]
     return [list(classes[row]) for row in best]
+
+
+def align_proba(proba, classes, all_labels):
+    """Reorder the columns of proba from `classes` to `all_labels`.
+
+    A model only knows the labels it was trained on; the missing ones get probability 0.
+    """
+    column = {label: i for i, label in enumerate(all_labels)}
+    aligned = np.zeros((len(proba), len(all_labels)))
+    aligned[:, [column[c] for c in classes]] = proba
+    return aligned
+
+
+def train_per_question(df, C=5.0, class_weight=None):
+    """One TF-IDF + logistic regression per question: {QuestionId: model}."""
+    return {
+        question: train_baseline(rows["text"], rows["target"], C, class_weight)
+        for question, rows in df.groupby("QuestionId")
+    }
+
+
+def predict_per_question(models, df, all_labels):
+    """Class probabilities (rows x all_labels), each row predicted by the model of its question."""
+    proba = np.zeros((len(df), len(all_labels)))
+    questions = df["QuestionId"].to_numpy()
+    for question in np.unique(questions):
+        rows = questions == question
+        model = models[question]
+        proba[rows] = align_proba(model.predict_proba(df.loc[rows, "text"]),
+                                  model.classes_, all_labels)
+    return proba
+
+
+def rank_with_rules(proba, df, all_labels, train_df):
+    """Top 3 labels per row after the EDA rules, with the labels per question taken from train_df."""
+    labels_per_question = train_df.groupby("QuestionId")["target"].agg(set).to_dict()
+    return top3_from_proba(proba, np.array(all_labels),
+                           allowed_mask(df, all_labels, labels_per_question))
+
+
+def cross_validate(tr, fold_ids, fit_predict, all_labels):
+    """Score fit_predict on every fold and return (fold_scores, oof_proba).
+
+    fit_predict(train_df, valid_df) returns probabilities, valid rows x all_labels.
+    The right answers and the labels per question come from the training folds only.
+    oof_proba has one row per row of tr, predicted by the model that did not see it.
+    """
+    oof_proba = np.zeros((len(tr), len(all_labels)))
+    fold_scores = []
+    for fold in np.unique(fold_ids):
+        valid_rows = fold_ids == fold
+        correct_answers = find_correct_answers(tr[~valid_rows])
+        train_df = preprocess(tr[~valid_rows], correct_answers)
+        valid_df = preprocess(tr[valid_rows], correct_answers)
+        proba = fit_predict(train_df, valid_df)
+        oof_proba[valid_rows] = proba
+        top3 = rank_with_rules(proba, valid_df, all_labels, train_df)
+        fold_scores.append(map_at_3(valid_df["target"], top3))
+    return fold_scores, oof_proba
+
+
+def blend(p_a, p_b, w):
+    """Weighted mean of two probability tables: w * p_a + (1 - w) * p_b."""
+    return w * p_a + (1 - w) * p_b

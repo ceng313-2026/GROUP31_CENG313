@@ -6,10 +6,10 @@ CENG313 Introduction to Data Science, course project
 
 **Group ID:** 31
 
-| Name | Student ID |
-|---|---|
-| Enes Tekneci | 23118080705 |
-| Marziye Can | 23118080706 |
+| Name | Student ID | GitHub |
+|---|---|---|
+| Enes Tekneci | 23118080705 | [enesTekneci](https://github.com/enesTekneci) |
+| Marziye Can | 23118080706 | [Marziyecann](https://github.com/Marziyecann) |
 
 ## Competition
 
@@ -17,26 +17,57 @@ CENG313 Introduction to Data Science, course project
 
 From a student's multiple-choice answer and written explanation, predict `Category:Misconception`. For example, `True_Correct:NA` means a right answer with correct reasoning, and `False_Misconception:Incomplete` means a wrong answer whose explanation shows the `Incomplete` misconception. Up to 3 ranked guesses are allowed per row, scored with MAP@3.
 
-## Scores
+## Dataset
 
-| Model | Validation MAP@3 (20 % hold-out) | Kaggle public | Kaggle private |
-|---|---|---|---|
-| Majority (3 most frequent labels) | 0.5403 | n/a | n/a |
-| TF-IDF + Logistic Regression | 0.9167 | n/a | n/a |
-| TF-IDF + Logistic Regression + EDA rules (Assignment 1 baseline) | 0.9196 | 0.90732 | 0.90760 |
+`train.csv` has 36,696 student answers to 15 maths questions: the question, the chosen answer, the student's explanation and the label. After dropping 736 exact copies, 35,960 rows and 65 different labels remain. The labels are very unequal: `True_Correct:NA` covers 40 % of the rows, while 24 labels have fewer than 10. The real test set (about 16,000 rows) is hidden and only used when Kaggle re-runs a submission.
 
-Winning private score on the leaderboard: 0.94919. Screenshot of the late submission: [`submissions/assignment1_late_submission.png`](submissions/assignment1_late_submission.png).
+## Approach
+
+- **Assignment 1:** TF-IDF on words and character pieces with logistic regression, plus two rules from the EDA. A label must agree with whether the chosen answer is right, and it must have been seen for that question in the training data.
+- **Assignment 2:** the average of two models, followed by the same rules. The first is one TF-IDF + logistic regression per question, the second is a fine-tuned `microsoft/deberta-v3-base`. The settings of the TF-IDF model were chosen with 5-fold cross-validation and the blend weight (0.5) on fold 0. The hold-out set was only used for the final comparison.
+
+## Results
+
+All validation scores are MAP@3 on the same 20 % hold-out set (7,192 rows).
+
+| | Model | Validation | Kaggle public | Kaggle private |
+|---|---|---|---|---|
+| A1 | Majority (3 most frequent labels) | 0.5403 | n/a | n/a |
+| A1 | TF-IDF + logistic regression | 0.9167 | n/a | n/a |
+| A1 | TF-IDF + logistic regression + EDA rules (baseline) | 0.9196 | 0.90732 | 0.90760 |
+| A2 | One TF-IDF model per question + EDA rules | 0.9208 | n/a | n/a |
+| A2 | DeBERTa-v3 + EDA rules | 0.9196 | n/a | n/a |
+| A2 | **Blend + EDA rules (final)** | **0.9287** | pending | pending |
+
+The final model is 0.0091 better than the baseline (95 % bootstrap interval 0.0056 to 0.0126). It is weaker on the rare category `False_Correct`; see the error analysis in the Assignment 2 notebook.
+
+Winning private score on the leaderboard: 0.94919.
+
+## Kaggle submission history
+
+| Date | Model | Public | Private | Screenshot |
+|---|---|---|---|---|
+| 13 Nov 2026 | Assignment 1 baseline | 0.90732 | 0.90760 | [link](submissions/assignment1_late_submission.png) |
+| pending | Assignment 2 blend | | | |
 
 ## Repository layout
 
 ```
 ├── assignment1_eda_baseline.ipynb   Assignment 1: EDA & baseline
-├── assignment2_solution.ipynb       Assignment 2 (to be added)
-├── kaggle_submit.py                 Self-contained script for the Kaggle late submission
+├── assignment2_solution.ipynb       Assignment 2: proposed solution
+├── run_classic_experiments.py       5-fold experiments with the TF-IDF models (CPU)
+├── train_transformer.py             DeBERTa training (GPU)
+├── kaggle_submit.py                 Self-contained script for the Assignment 1 late submission
+├── kaggle_submit_a2.py              Self-contained script for the Assignment 2 late submission
+├── requirements.txt                 packages for the notebooks
+├── requirements-colab.txt           versions to install on Colab before train_transformer.py
 ├── src/
-│   ├── data.py                      loading, target, is_correct feature, text cleaning
-│   ├── models.py                    baselines, label rules
-│   └── utils.py                     plots, MAP@3 metric, writing submission.csv
+│   ├── data.py                      loading, target, is_correct feature, text cleaning, splits
+│   ├── models.py                    baselines, label rules, cross-validation, per-question models, blend
+│   ├── transformer.py               DeBERTa fine-tuning and prediction
+│   └── utils.py                     plots, MAP@3 metric, bootstrap interval, writing submission.csv
+├── tests/                           pytest tests for src/ and the Kaggle script
+├── artifacts/                       saved scores and probabilities read by the Assignment 2 notebook
 ├── data/                            Kaggle data (not committed)
 └── submissions/                     score screenshots
 ```
@@ -62,13 +93,42 @@ Python 3.12, from the repository root:
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-jupyter notebook assignment1_eda_baseline.ipynb
+jupyter notebook
 ```
 
-If GitHub does not render the notebook, open it on [nbviewer](https://nbviewer.org/github/ceng313-2026/GROUP31_CENG313/blob/main/assignment1_eda_baseline.ipynb).
+| Notebook | Runtime (laptop CPU) | View | Run |
+|---|---|---|---|
+| Assignment 1 | 3 to 4 minutes | [nbviewer](https://nbviewer.org/github/ceng313-2026/GROUP31_CENG313/blob/main/assignment1_eda_baseline.ipynb) | [Open in Colab](https://colab.research.google.com/github/ceng313-2026/GROUP31_CENG313/blob/main/assignment1_eda_baseline.ipynb) |
+| Assignment 2 | about 2 minutes | [nbviewer](https://nbviewer.org/github/ceng313-2026/GROUP31_CENG313/blob/main/assignment2_solution.ipynb) | [Open in Colab](https://colab.research.google.com/github/ceng313-2026/GROUP31_CENG313/blob/main/assignment2_solution.ipynb) |
 
-Run the notebook from the repository root so that `from src... import` works. A full *Restart & Run All* takes about 3 to 4 minutes on a laptop CPU, because the logistic regression is trained twice.
+Run the notebooks from the repository root so that `from src... import` works. Keep the scikit-learn version of `requirements.txt`: other versions build different folds.
+
+### Repeating the Assignment 2 experiments
+
+The Assignment 2 notebook reads the slow results from `artifacts/`. To create them again:
+
+```bash
+python run_classic_experiments.py            # CPU, about 7 minutes
+python train_transformer.py --mode fold0     # GPU
+python train_transformer.py --mode holdout   # GPU
+```
+
+`train_transformer.py` also needs PyTorch and Transformers, which are preinstalled on Colab. There, run `pip install -r requirements-colab.txt` first.
+
+Tests: `pip install pytest torch transformers`, then `python -m pytest`. Tests that need the Kaggle data are skipped if `data/` is empty.
 
 ## Kaggle late submission
 
-This is a code competition, so predictions must come from a Kaggle notebook (with internet turned off) that writes `submission.csv`. Paste [`kaggle_submit.py`](kaggle_submit.py) into a new notebook on the competition page, choose *Save Version → Save & Run All*, and submit the `submission.csv` from the version's output.
+This is a code competition, so predictions must come from a Kaggle notebook (with internet turned off) that writes `submission.csv`. For Assignment 1, paste [`kaggle_submit.py`](kaggle_submit.py) into a new notebook on the competition page, choose *Save Version → Save & Run All*, and submit the `submission.csv` from the version's output.
+
+For Assignment 2, use [`kaggle_submit_a2.py`](kaggle_submit_a2.py) in the same way, with the GPU turned on and the output of `python train_transformer.py --mode full` attached as a private dataset.
+
+## Progress log
+
+| Date | Who | What |
+|---|---|---|
+| 13 Nov 2026 | Enes | Project structure, data loading, preprocessing, baseline models, Kaggle late submission |
+| 13 Nov 2026 | Marziye | Plot helpers, MAP@3 metric, problem definition, data overview, EDA, README and conclusion |
+| 28 Dec 2026 | Enes | Clean training table, hold-out and 5-fold splits, DeBERTa training code |
+| 29 Dec 2026 | Enes | DeBERTa fold 0 and hold-out predictions, Kaggle script for Assignment 2 |
+| 29 Dec 2026 | Marziye | Cross-validation, per-question TF-IDF models and their experiments, blend, final comparison, error analysis, README |
