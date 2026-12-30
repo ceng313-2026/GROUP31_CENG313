@@ -15,7 +15,7 @@ CENG313 Introduction to Data Science, course project
 
 [MAP - Charting Student Math Misunderstandings](https://www.kaggle.com/competitions/map-charting-student-math-misunderstandings) (Kaggle, final submissions closed 15 Oct 2025, late submissions accepted)
 
-From a student's multiple-choice answer and written explanation, predict `Category:Misconception`. For example, `True_Correct:NA` means a right answer with correct reasoning, and `False_Misconception:Incomplete` means a wrong answer whose explanation shows the `Incomplete` misconception. Up to 3 ranked guesses are allowed per row, scored with MAP@3.
+From a student's multiple-choice answer and written explanation, predict `Category:Misconception`. For example, `True_Correct:NA` means a right answer with correct reasoning, and `False_Misconception:Incomplete` means a wrong answer whose explanation shows the `Incomplete` misconception. Up to 3 ranked guesses are allowed per row, scored with MAP@3: a right label at rank 1, 2 or 3 earns 1, 1/2 or 1/3 points.
 
 ## Dataset
 
@@ -24,7 +24,7 @@ From a student's multiple-choice answer and written explanation, predict `Catego
 ## Approach
 
 - **Assignment 1:** TF-IDF on words and character pieces with logistic regression, plus two rules from the EDA. A label must agree with whether the chosen answer is right, and it must have been seen for that question in the training data.
-- **Assignment 2:** the average of two models, followed by the same rules. The first is one TF-IDF + logistic regression per question, the second is a fine-tuned `microsoft/deberta-v3-base`. The settings of the TF-IDF model were chosen with 5-fold cross-validation and the blend weight (0.5) on fold 0. The hold-out set was only used for the final comparison.
+- **Assignment 2:** the average of two models, followed by the same rules. The first is one TF-IDF + logistic regression model per question, the second is a fine-tuned `microsoft/deberta-v3-base`. The settings of the TF-IDF model were chosen with 5-fold cross-validation and the blend weight (0.5) on fold 0. No setting was chosen on the hold-out set; it was used for the final comparison and the error analysis.
 
 ## Results
 
@@ -56,6 +56,7 @@ Winning private score on the leaderboard: 0.94919.
 ├── assignment1_eda_baseline.ipynb   Assignment 1: EDA & baseline
 ├── assignment2_solution.ipynb       Assignment 2: proposed solution
 ├── run_classic_experiments.py       5-fold experiments with the TF-IDF models (CPU)
+├── run_extra_checks.py              kNN, decision tree and class weights on the same folds (CPU)
 ├── train_transformer.py             DeBERTa training (GPU)
 ├── kaggle_submit.py                 Self-contained script for the Assignment 1 late submission
 ├── kaggle_submit_a2.py              Self-contained script for the Assignment 2 late submission
@@ -75,7 +76,7 @@ Winning private score on the leaderboard: 0.94919.
 ## Getting the data
 
 1. Join the competition on Kaggle and accept the rules.
-2. Download it from the competition's *Data* tab (*Download All*). With the Kaggle API instead, run `pip install kaggle` and put your API token (Kaggle → Settings → *Create New Token*) in `~/.kaggle/kaggle.json` first:
+2. Download it from the competition's *Data* tab (*Download All*). With the Kaggle API instead, run `pip install kaggle`, create a token (Kaggle → Settings → API → *Generate New Token*) and save it in `~/.kaggle/access_token` first:
    ```bash
    kaggle competitions download -c map-charting-student-math-misunderstandings
    ```
@@ -101,7 +102,7 @@ jupyter notebook
 | Assignment 1 | 3 to 4 minutes | [GitHub](assignment1_eda_baseline.ipynb), [nbviewer](https://nbviewer.org/github/ceng313-2026/GROUP31_CENG313/blob/main/assignment1_eda_baseline.ipynb) | [Open in Colab](https://colab.research.google.com/github/ceng313-2026/GROUP31_CENG313/blob/main/assignment1_eda_baseline.ipynb) |
 | Assignment 2 | about 2 minutes | [GitHub](assignment2_solution.ipynb), [nbviewer](https://nbviewer.org/github/ceng313-2026/GROUP31_CENG313/blob/main/assignment2_solution.ipynb) | [Open in Colab](https://colab.research.google.com/github/ceng313-2026/GROUP31_CENG313/blob/main/assignment2_solution.ipynb) |
 
-On Colab, the setup cell in Section 0 of the Assignment 2 notebook gets the code, the packages and the data; it needs a Kaggle token, as explained there. The Assignment 1 notebook has no such cell: copy that setup cell to its top and run it first. On Colab's CPU a notebook can take more than 10 minutes.
+On Colab, the setup cell at the top of each notebook gets the code, the packages and the data. It needs a Kaggle token, as explained in Section 0 of the Assignment 2 notebook. On Colab's CPU a notebook can take more than 10 minutes.
 
 On another machine the Assignment 1 baseline can differ in the fourth decimal (0.9198 instead of 0.9196 on Colab), because logistic regression stops at an approximate solution. The final model scored 0.9287 on both.
 
@@ -113,11 +114,12 @@ The Assignment 2 notebook reads the slow results from `artifacts/`. To create th
 
 ```bash
 python run_classic_experiments.py            # CPU, about 7 minutes
+python run_extra_checks.py                   # CPU, about 3 minutes
 python train_transformer.py --mode fold0     # GPU
 python train_transformer.py --mode holdout   # GPU
 ```
 
-`train_transformer.py` also needs PyTorch and Transformers, which are preinstalled on Colab. There, run `pip install -r requirements-colab.txt` first.
+`train_transformer.py` also needs PyTorch and Transformers, which are preinstalled on Colab. On any GPU machine, run `pip install -r requirements-colab.txt` first.
 
 Tests: `pip install pytest torch transformers`, then `python -m pytest`. Tests that need the Kaggle data are skipped if `data/` is empty.
 
@@ -137,7 +139,7 @@ For Assignment 2, use [`kaggle_submit_a2.py`](kaggle_submit_a2.py) in the same w
 | 29 Dec 2026 | Enes | DeBERTa fold 0 and hold-out predictions, Kaggle script for Assignment 2 |
 | 29 Dec 2026 | Marziye | Cross-validation, per-question TF-IDF models and their experiments, blend, final comparison, error analysis, README |
 | 29 Dec 2026 | Enes | Notebook sections on setup and DeBERTa, final model trained on all rows, Kaggle late submission |
-| 30 Dec 2026 | Enes | Notebook sections on the Kaggle result and the conclusion, README scores, final checks |
+| 30 Dec 2026 | Enes | Notebook sections on the Kaggle result and the conclusion, README scores, kNN / decision tree / class weight checks, final checks |
 
 ## Use of AI tools
 
