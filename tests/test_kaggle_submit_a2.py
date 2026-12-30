@@ -21,10 +21,12 @@ def write_competition_data(folder):
     kinds = [("good added", "a", "True_Correct", "NA"), ("bad guess", "a", "True_Neither", "NA"),
              ("long wrong", "b", "False_Misconception", "Add"), ("no idea", "b", "False_Neither", "NA")]
     # the misconception differs per question, so no question has all the labels
-    rows = [(q, f"question {q}", answer, f"{text} {'long ' * (i % 5)}{i}", category,
+    rows = [(q, f"question {q}", answer, f"{text.capitalize()} \\( {'long ' * (i % 5)}\\) {i}", category,
              misconception if misconception == "NA" else f"{misconception}{q}")
             for q in (1, 2) for i in range(12) for text, answer, category, misconception in kinds]
     columns = ["QuestionId", "QuestionText", "MC_Answer", "StudentExplanation", "Category", "Misconception"]
+    # capitals, LaTeX and one True_ row with a wrong answer, as in the real data
+    rows.append((1, "question 1", "b", "Good \\( ADDED \\)", "True_Correct", "NA"))
     train = pd.DataFrame(rows, columns=columns)
     train.to_csv(folder / "train.csv", index_label="row_id")
     test = train.iloc[:, :4].sample(frac=1, random_state=0).reset_index(drop=True)

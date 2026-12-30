@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.data import load_clean_train, make_splits
+from src.data import clean_text, find_correct_answers, load_clean_train, make_splits
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 TEXT_KEY = ["QuestionId", "MC_Answer", "StudentExplanation"]
@@ -41,6 +41,17 @@ def test_load_clean_train_drops_exact_copies_but_keeps_conflicting_labels(tmp_pa
     assert clean["row_id"].tolist() == [0, 2]
     assert clean["target"].tolist() == ["True_Correct:NA", "True_Neither:NA"]
     assert clean.index.tolist() == [0, 1]
+
+
+def test_find_correct_answers_takes_the_most_common_true_answer():
+    # "b" is the most common answer, and one True_ row has the wrong answer "c"
+    rows = [("a", "True_Correct")] * 3 + [("c", "True_Neither")] + [("b", "False_Neither")] * 5
+    train = pd.DataFrame(rows, columns=["MC_Answer", "Category"]).assign(QuestionId=1)
+    assert find_correct_answers(train) == {1: "a"}
+
+
+def test_clean_text_lowercases_and_drops_latex_delimiters():
+    assert clean_text(r" Because \( 2X \)   is Even") == "because 2x is even"
 
 
 @needs_data

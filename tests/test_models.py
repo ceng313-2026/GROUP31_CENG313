@@ -5,7 +5,7 @@ import pytest
 from sklearn.tree import DecisionTreeClassifier
 
 from src.data import find_correct_answers, preprocess
-from src.models import (align_proba, blend, cross_validate, predict_per_question,
+from src.models import (align_proba, blend, cross_validate, majority_top3, predict_per_question,
                         train_per_question)
 
 
@@ -86,3 +86,40 @@ def test_train_per_question_uses_the_given_classifier():
     assert all(isinstance(model[-1], DecisionTreeClassifier) for model in models.values())
     assert models[1][-1] is not models[2][-1]  # every question gets its own copy
     assert models[1].predict(["Neither number 1"]).tolist() == ["True_Neither:NA"]
+
+
+def test_majority_predicts_the_three_most_common_labels():
+    labels = pd.Series(["A"] * 4 + ["B"] * 3 + ["C"] * 2 + ["D"])
+    assert majority_top3(labels, 2) == [["A", "B", "C"]] * 2
+
+
+def test_cross_validate_learns_the_right_answers_from_the_training_folds_only():
+    # all True_ rows of the question are in fold 0, so the other fold cannot know the right answer
+    tr = pd.DataFrame({"QuestionId": 1, "MC_Answer": ["a", "a", "b", "b"],
+                       "StudentExplanation": ["w", "x", "y", "z"],
+                       "Category": ["True_Correct", "True_Correct", "False_Neither", "False_Neither"],
+                       "Misconception": "NA"})
+    tr["target"] = tr["Category"] + ":NA"
+    is_correct = []
+
+    def fit_predict(train_df, valid_df):
+        is_correct.append(valid_df["is_correct"].tolist())
+        return np.full((len(valid_df), 2), 0.5)
+
+    cross_validate(tr, np.array([0, 0, 1, 1]), fit_predict, sorted(tr["target"].unique()))
+    assert is_correct == [[0, 0], [0, 0]]
+
+
+def test_cross_validate_allows_only_labels_seen_in_the_training_folds():
+    # the misconception M occurs only in fold 1, so it cannot be the first guess there
+    tr = pd.DataFrame({"QuestionId": 1, "MC_Answer": ["a", "b", "b"],
+                       "StudentExplanation": ["x", "y", "z"],
+                       "Category": ["True_Correct", "False_Neither", "False_Misconception"],
+                       "Misconception": ["NA", "NA", "M"]})
+    tr["target"] = tr["Category"] + ":" + tr["Misconception"]
+
+    def fit_predict(train_df, valid_df):
+        return np.tile([0.8, 0.1, 0.1], (len(valid_df), 1))  # M is the most probable label
+
+    scores, _ = cross_validate(tr, np.array([0, 0, 1]), fit_predict, sorted(tr["target"].unique()))
+    assert scores[1] == 0.5  # behind the allowed False_Neither
