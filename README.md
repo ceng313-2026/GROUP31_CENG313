@@ -37,9 +37,9 @@ All validation scores are MAP@3 on the same 20 % hold-out set (7,192 rows).
 | A1 | TF-IDF + logistic regression + EDA rules (baseline) | 0.9196 | 0.90732 | 0.90760 |
 | A2 | One TF-IDF model per question + EDA rules | 0.9208 | n/a | n/a |
 | A2 | DeBERTa-v3 + EDA rules | 0.9196 | n/a | n/a |
-| A2 | **Blend + EDA rules (final)** | **0.9287** | pending | pending |
+| A2 | **Blend + EDA rules (final)** | **0.9287** | **0.92184** | **0.91908** |
 
-The final model is 0.0091 better than the baseline (95 % bootstrap interval 0.0056 to 0.0126). It is weaker on the rare category `False_Correct`; see the error analysis in the Assignment 2 notebook.
+The final model is 0.0091 better than the baseline on the hold-out set (95 % bootstrap interval 0.0056 to 0.0126) and 0.0115 better on the private leaderboard. It is weaker on the rare category `False_Correct`; see the error analysis in the Assignment 2 notebook.
 
 Winning private score on the leaderboard: 0.94919.
 
@@ -48,7 +48,7 @@ Winning private score on the leaderboard: 0.94919.
 | Date | Model | Public | Private | Screenshot |
 |---|---|---|---|---|
 | 13 Nov 2026 | Assignment 1 baseline | 0.90732 | 0.90760 | [link](submissions/assignment1_late_submission.png) |
-| pending | Assignment 2 blend | | | |
+| 29 Dec 2026 | Assignment 2 blend (final) | 0.92184 | 0.91908 | [link](submissions/assignment2_late_submission.png) |
 
 ## Repository layout
 
@@ -101,6 +101,8 @@ jupyter notebook
 | Assignment 1 | 3 to 4 minutes | [nbviewer](https://nbviewer.org/github/ceng313-2026/GROUP31_CENG313/blob/main/assignment1_eda_baseline.ipynb) | [Open in Colab](https://colab.research.google.com/github/ceng313-2026/GROUP31_CENG313/blob/main/assignment1_eda_baseline.ipynb) |
 | Assignment 2 | about 2 minutes | [nbviewer](https://nbviewer.org/github/ceng313-2026/GROUP31_CENG313/blob/main/assignment2_solution.ipynb) | [Open in Colab](https://colab.research.google.com/github/ceng313-2026/GROUP31_CENG313/blob/main/assignment2_solution.ipynb) |
 
+On Colab, the setup cell in Section 0 of the Assignment 2 notebook gets the code, the packages and the data; it needs a Kaggle token, as explained there. The Assignment 1 notebook has no such cell: copy that setup cell to its top and run it first.
+
 Run the notebooks from the repository root so that `from src... import` works. Keep the scikit-learn version of `requirements.txt`: other versions build different folds.
 
 ### Repeating the Assignment 2 experiments
@@ -121,7 +123,7 @@ Tests: `pip install pytest torch transformers`, then `python -m pytest`. Tests t
 
 This is a code competition, so predictions must come from a Kaggle notebook (with internet turned off) that writes `submission.csv`. For Assignment 1, paste [`kaggle_submit.py`](kaggle_submit.py) into a new notebook on the competition page, choose *Save Version → Save & Run All*, and submit the `submission.csv` from the version's output.
 
-For Assignment 2, use [`kaggle_submit_a2.py`](kaggle_submit_a2.py) in the same way, with the GPU turned on and the output of `python train_transformer.py --mode full` attached as a private dataset.
+For Assignment 2, use [`kaggle_submit_a2.py`](kaggle_submit_a2.py) in the same way, with the output of `python train_transformer.py --mode full` attached as an input. The script uses a GPU if there is one. We ran our submission without a GPU, and scoring took a little over 1 hour (the limit is 9 hours).
 
 ## Progress log
 
@@ -132,6 +134,8 @@ For Assignment 2, use [`kaggle_submit_a2.py`](kaggle_submit_a2.py) in the same w
 | 28 Dec 2026 | Enes | Clean training table, hold-out and 5-fold splits, DeBERTa training code |
 | 29 Dec 2026 | Enes | DeBERTa fold 0 and hold-out predictions, Kaggle script for Assignment 2 |
 | 29 Dec 2026 | Marziye | Cross-validation, per-question TF-IDF models and their experiments, blend, final comparison, error analysis, README |
+| 29 Dec 2026 | Enes | Notebook sections on setup and DeBERTa, final model trained on all rows, Kaggle late submission |
+| 30 Dec 2026 | Enes | Notebook sections on the Kaggle result and the conclusion, README scores, final checks |
 
 ## Use of AI tools
 

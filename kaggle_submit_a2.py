@@ -1,7 +1,7 @@
 """Assignment 2 submission: DeBERTa blended with one TF-IDF model per question.
 
-Runs on Kaggle without internet. Paste into a new notebook on the competition page (GPU on,
-internet off). Under Input attach the competition data and the weights saved by `train_transformer.py --mode full`.
+Runs on Kaggle without internet. Paste into a new notebook on the competition page (a GPU is
+optional, internet off). Under Input attach the competition data and the weights saved by `train_transformer.py --mode full`.
 """
 import glob
 import os
