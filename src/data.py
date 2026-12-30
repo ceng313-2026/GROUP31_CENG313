@@ -81,7 +81,7 @@ def load_clean_train(data_dir="data"):
 def make_splits(train):
     """Split into (tr, holdout, fold_ids).
 
-    holdout:  the 20 % validation set of Assignment 1, scored only once at the end.
+    holdout:  the 20 % validation set of Assignment 1, not used for any choice in Assignment 2.
     fold_ids: for every row of tr, the fold (0-4) in which it is validated. Rows with
               the same text share a fold, so no fold is tested on a text it has seen.
     """

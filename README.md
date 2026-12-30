@@ -61,7 +61,7 @@ Winning private score on the leaderboard: 0.94919.
 ├── kaggle_submit.py                 Self-contained script for the Assignment 1 late submission
 ├── kaggle_submit_a2.py              Self-contained script for the Assignment 2 late submission
 ├── requirements.txt                 packages for the notebooks
-├── requirements-colab.txt           versions to install on Colab before train_transformer.py
+├── requirements-colab.txt           versions to install on Colab
 ├── src/
 │   ├── data.py                      loading, target, is_correct feature, text cleaning, splits
 │   ├── models.py                    baselines, label rules, cross-validation, per-question models, blend
@@ -119,7 +119,7 @@ python train_transformer.py --mode fold0     # GPU
 python train_transformer.py --mode holdout   # GPU
 ```
 
-`train_transformer.py` also needs PyTorch and Transformers, which are preinstalled on Colab. On any GPU machine, run `pip install -r requirements-colab.txt` first.
+`train_transformer.py` also needs PyTorch and Transformers, which are preinstalled on Colab. There, run `pip install -r requirements-colab.txt` first. On another GPU machine, also run `pip install torch transformers`.
 
 Tests: `pip install pytest torch transformers`, then `python -m pytest`. Tests that need the Kaggle data are skipped if `data/` is empty.
 
