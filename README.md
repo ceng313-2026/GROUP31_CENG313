@@ -98,10 +98,12 @@ jupyter notebook
 
 | Notebook | Runtime (laptop CPU) | View | Run |
 |---|---|---|---|
-| Assignment 1 | 3 to 4 minutes | [nbviewer](https://nbviewer.org/github/ceng313-2026/GROUP31_CENG313/blob/main/assignment1_eda_baseline.ipynb) | [Open in Colab](https://colab.research.google.com/github/ceng313-2026/GROUP31_CENG313/blob/main/assignment1_eda_baseline.ipynb) |
-| Assignment 2 | about 2 minutes | [nbviewer](https://nbviewer.org/github/ceng313-2026/GROUP31_CENG313/blob/main/assignment2_solution.ipynb) | [Open in Colab](https://colab.research.google.com/github/ceng313-2026/GROUP31_CENG313/blob/main/assignment2_solution.ipynb) |
+| Assignment 1 | 3 to 4 minutes | [GitHub](assignment1_eda_baseline.ipynb), [nbviewer](https://nbviewer.org/github/ceng313-2026/GROUP31_CENG313/blob/main/assignment1_eda_baseline.ipynb) | [Open in Colab](https://colab.research.google.com/github/ceng313-2026/GROUP31_CENG313/blob/main/assignment1_eda_baseline.ipynb) |
+| Assignment 2 | about 2 minutes | [GitHub](assignment2_solution.ipynb), [nbviewer](https://nbviewer.org/github/ceng313-2026/GROUP31_CENG313/blob/main/assignment2_solution.ipynb) | [Open in Colab](https://colab.research.google.com/github/ceng313-2026/GROUP31_CENG313/blob/main/assignment2_solution.ipynb) |
 
-On Colab, the setup cell in Section 0 of the Assignment 2 notebook gets the code, the packages and the data; it needs a Kaggle token, as explained there. The Assignment 1 notebook has no such cell: copy that setup cell to its top and run it first.
+On Colab, the setup cell in Section 0 of the Assignment 2 notebook gets the code, the packages and the data; it needs a Kaggle token, as explained there. The Assignment 1 notebook has no such cell: copy that setup cell to its top and run it first. On Colab's CPU a notebook can take more than 10 minutes.
+
+On another machine the Assignment 1 baseline can differ in the fourth decimal (0.9198 instead of 0.9196 on Colab), because logistic regression stops at an approximate solution. The final model scored 0.9287 on both.
 
 Run the notebooks from the repository root so that `from src... import` works. Keep the scikit-learn version of `requirements.txt`: other versions build different folds.
 
