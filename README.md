@@ -128,7 +128,7 @@ python train_transformer.py --mode fold0     # GPU
 python train_transformer.py --mode holdout   # GPU
 ```
 
-`train_transformer.py` also needs PyTorch and Transformers, which are preinstalled on Colab. On Colab, run `pip install -r requirements-colab.txt` first. On another GPU machine, run `pip install -r requirements.txt -r requirements-colab.txt torch transformers sentencepiece`.
+`train_transformer.py` also needs PyTorch and Transformers, which are preinstalled on Colab. On Colab, run the setup cell of the Assignment 2 notebook first: it gets the code, the data and the right package versions. On another GPU machine, run `pip install -r requirements.txt -r requirements-colab.txt torch transformers sentencepiece`.
 
 Tests: `pip install pytest torch transformers`, then `python -m pytest`. Tests that need the Kaggle data are skipped if `data/` is empty.
 
@@ -136,7 +136,7 @@ Tests: `pip install pytest torch transformers`, then `python -m pytest`. Tests t
 
 This is a code competition, so predictions must come from a Kaggle notebook (with internet turned off) that writes `submission.csv`. For Assignment 1, paste [`kaggle_submit.py`](kaggle_submit.py) into a new notebook on the competition page, choose *Save Version → Save & Run All*, and submit the `submission.csv` from the version's output.
 
-For Assignment 2, use [`kaggle_submit_a2.py`](kaggle_submit_a2.py) in the same way, with the output of `python train_transformer.py --mode full` attached as an input. The script uses a GPU if there is one. We ran our submission without a GPU, and scoring took a little over 1 hour (the limit is 9 hours).
+For Assignment 2, use [`kaggle_submit_a2.py`](kaggle_submit_a2.py) in the same way, with the folder `models/deberta_full` attached as an input. `python train_transformer.py --mode full` creates this folder; upload it as a private Kaggle dataset. The script uses a GPU if there is one. We ran our submission without a GPU, and scoring took a little over 1 hour (the limit is 9 hours).
 
 ## Progress log
 
