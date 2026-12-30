@@ -1,9 +1,8 @@
 """Runs kaggle_submit_a2.py on a toy input folder and compares it with the src/ code."""
-import os
-import subprocess
-import sys
+import runpy
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import torch
 from tokenizers import Tokenizer, models, pre_tokenizers
@@ -49,7 +48,7 @@ def write_model(folder, labels):
     )).save_pretrained(folder)
 
 
-def test_submission_equals_the_final_model_of_the_notebook(tmp_path):
+def test_submission_equals_the_final_model_of_the_notebook(tmp_path, monkeypatch):
     data_dir = tmp_path / "input" / "map-charting-toy"
     model_dir = tmp_path / "input" / "weights" / "deberta_full"
     write_competition_data(data_dir)
@@ -57,13 +56,16 @@ def test_submission_equals_the_final_model_of_the_notebook(tmp_path):
     labels = sorted(train["target"].unique())
     write_model(model_dir, labels)
 
-    subprocess.run([sys.executable, str(SCRIPT)], cwd=tmp_path, check=True,
-                   env=os.environ | {"KAGGLE_INPUT": str(tmp_path / "input")})
+    monkeypatch.setenv("KAGGLE_INPUT", str(tmp_path / "input"))
+    monkeypatch.chdir(tmp_path)
+    script = runpy.run_path(str(SCRIPT))
     submission = pd.read_csv(tmp_path / "submission.csv")
 
     answers = find_correct_answers(train)
     train, test = preprocess(train, answers), preprocess(load_data(data_dir)[1], answers)
     classic = predict_per_question(train_per_question(train), test, labels)
+    # the toy labels are easy to rank, so also compare the probabilities
+    assert np.allclose(script["classic_proba"], classic, atol=1e-6)
     proba = blend(predict_transformer(model_dir, test), classic, 0.5)
     expected = rank_with_rules(proba, test, labels, train)
 
