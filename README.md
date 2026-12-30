@@ -75,6 +75,15 @@ Winning private score on the leaderboard: 0.94919.
 
 ## Getting the data
 
+First get the code:
+
+```bash
+git clone https://github.com/ceng313-2026/GROUP31_CENG313.git
+cd GROUP31_CENG313
+```
+
+Then get the data:
+
 1. Join the competition on Kaggle and accept the rules.
 2. Download it from the competition's *Data* tab (*Download All*). With the Kaggle API instead, run `pip install kaggle`, create a token (Kaggle → Settings → API → *Generate New Token*) and save it in `~/.kaggle/access_token` first:
    ```bash
@@ -104,7 +113,7 @@ jupyter notebook
 
 On Colab, the setup cell at the top of each notebook gets the code, the packages and the data. It needs a Kaggle token, as explained in Section 0 of the Assignment 2 notebook. On Colab's CPU a notebook can take more than 10 minutes.
 
-On another machine the Assignment 1 baseline can differ in the fourth decimal (0.9198 instead of 0.9196 on Colab), because logistic regression stops at an approximate solution. The final model scored 0.9287 on both.
+On another machine the Assignment 1 baseline can differ in the fourth decimal (on Colab it scored 0.9198 instead of 0.9196), because logistic regression stops at an approximate solution. The final model scored 0.9287 on both.
 
 Run the notebooks from the repository root so that `from src... import` works. Keep the scikit-learn version of `requirements.txt`: other versions build different folds.
 
@@ -119,7 +128,7 @@ python train_transformer.py --mode fold0     # GPU
 python train_transformer.py --mode holdout   # GPU
 ```
 
-`train_transformer.py` also needs PyTorch and Transformers, which are preinstalled on Colab. There, run `pip install -r requirements-colab.txt` first. On another GPU machine, also run `pip install torch transformers`.
+`train_transformer.py` also needs PyTorch and Transformers, which are preinstalled on Colab. On Colab, run `pip install -r requirements-colab.txt` first. On another GPU machine, run `pip install -r requirements.txt -r requirements-colab.txt torch transformers sentencepiece`.
 
 Tests: `pip install pytest torch transformers`, then `python -m pytest`. Tests that need the Kaggle data are skipped if `data/` is empty.
 
