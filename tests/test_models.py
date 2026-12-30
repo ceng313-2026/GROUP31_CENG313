@@ -2,6 +2,7 @@
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.tree import DecisionTreeClassifier
 
 from src.data import find_correct_answers, preprocess
 from src.models import (align_proba, blend, cross_validate, predict_per_question,
@@ -74,3 +75,14 @@ def test_per_question_models_only_predict_labels_of_their_question(toy):
     assert np.allclose(proba.sum(axis=1), 1)
     assert np.array_equal(np.array(labels)[proba.argmax(axis=1)], shuffled["target"])
     assert (proba[shuffled["QuestionId"] == 1, labels.index("False_Misconception:M2")] == 0).all()
+
+
+def test_train_per_question_uses_the_given_classifier():
+    rows = [(q, f"{word} number {i % 3}", f"True_{word}:NA") for q in (1, 2) for word in ("Correct", "Neither")
+            for i in range(6)]
+    df = pd.DataFrame(rows, columns=["QuestionId", "text", "target"])
+    tree = DecisionTreeClassifier(max_depth=1)
+    models = train_per_question(df, classifier=tree)
+    assert all(isinstance(model[-1], DecisionTreeClassifier) for model in models.values())
+    assert models[1][-1] is not models[2][-1]  # every question gets its own copy
+    assert models[1].predict(["Neither number 1"]).tolist() == ["True_Neither:NA"]

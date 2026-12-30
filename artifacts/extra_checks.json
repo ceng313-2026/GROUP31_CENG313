@@ -1,0 +1,138 @@
+{
+ "logistic regression, C=5": {
+  "folds": [
+   0.9131328930599,
+   0.9167825280963966,
+   0.913885992353145,
+   0.9152326322498404,
+   0.9118430963555241
+  ],
+  "categories": {
+   "False_Correct": 0.5073260073260073,
+   "False_Misconception": 0.9204118578863996,
+   "False_Neither": 0.8966634272756722,
+   "True_Correct": 0.9689002101142676,
+   "True_Misconception": 0.5494791666666667,
+   "True_Neither": 0.8186427145708584
+  }
+ },
+ "logistic regression, C=5, balanced": {
+  "folds": [
+   0.9093384312362409,
+   0.9140887498551736,
+   0.9117135905457069,
+   0.9146242540123991,
+   0.9077582710469891
+  ],
+  "categories": {
+   "False_Correct": 0.6062271062271062,
+   "False_Misconception": 0.9286037565059969,
+   "False_Neither": 0.8798185941043084,
+   "True_Correct": 0.9451832023717007,
+   "True_Misconception": 0.6395833333333333,
+   "True_Neither": 0.8611177644710578
+  }
+ },
+ "kNN, k=5": {
+  "folds": [
+   0.8731606998030353,
+   0.8727262194415478,
+   0.8767524041246668,
+   0.8774262703517005,
+   0.8700098499333677
+  ],
+  "categories": {
+   "False_Correct": 0.6996336996336996,
+   "False_Misconception": 0.8928264313193031,
+   "False_Neither": 0.7944930353093618,
+   "True_Correct": 0.9522205911982269,
+   "True_Misconception": 0.5067708333333333,
+   "True_Neither": 0.7576447105788423
+  }
+ },
+ "kNN, k=15": {
+  "folds": [
+   0.8806047966631907,
+   0.884254431699687,
+   0.8878171706638853,
+   0.8862622399907292,
+   0.8809606582073111
+  ],
+  "categories": {
+   "False_Correct": 0.5622710622710623,
+   "False_Misconception": 0.9163611676849966,
+   "False_Neither": 0.7980887593132492,
+   "True_Correct": 0.9735054543361252,
+   "True_Misconception": 0.5229166666666667,
+   "True_Neither": 0.7260678642714571
+  }
+ },
+ "kNN, k=45": {
+  "folds": [
+   0.8756806858996644,
+   0.8761730969760165,
+   0.8784613602131848,
+   0.8802943391853522,
+   0.8801494872240565
+  ],
+  "categories": {
+   "False_Correct": 0.3974358974358974,
+   "False_Misconception": 0.9179904955872369,
+   "False_Neither": 0.7825072886297376,
+   "True_Correct": 0.9837665141179518,
+   "True_Misconception": 0.46875,
+   "True_Neither": 0.6851097804391217
+  }
+ },
+ "decision tree, at least 1 rows per leaf": {
+  "folds": [
+   0.847729115977292,
+   0.859402155022593,
+   0.8473236009732371,
+   0.8581609594993909,
+   0.8559881800799588
+  ],
+  "categories": {
+   "False_Correct": 0.7133699633699634,
+   "False_Misconception": 0.8192803801765105,
+   "False_Neither": 0.7966634272756721,
+   "True_Correct": 0.9269780963071699,
+   "True_Misconception": 0.4890625,
+   "True_Neither": 0.8156487025948104
+  }
+ },
+ "decision tree, at least 5 rows per leaf": {
+  "folds": [
+   0.8666434943807204,
+   0.8725813926543853,
+   0.8666434943807205,
+   0.8691986789501125,
+   0.8710238136624374
+  ],
+  "categories": {
+   "False_Correct": 0.6419413919413919,
+   "False_Misconception": 0.8453043675039602,
+   "False_Neither": 0.823679948169744,
+   "True_Correct": 0.9359871053161788,
+   "True_Misconception": 0.5,
+   "True_Neither": 0.8205189620758483
+  }
+ },
+ "decision tree, at least 20 rows per leaf": {
+  "folds": [
+   0.8817054802456253,
+   0.8856737342138804,
+   0.8807206580929209,
+   0.8867257662668747,
+   0.8826988817428587
+  ],
+  "categories": {
+   "False_Correct": 0.434981684981685,
+   "False_Misconception": 0.8752432677076262,
+   "False_Neither": 0.8480401684483317,
+   "True_Correct": 0.9478887833520422,
+   "True_Misconception": 0.4567708333333333,
+   "True_Neither": 0.8154491017964072
+  }
+ }
+}

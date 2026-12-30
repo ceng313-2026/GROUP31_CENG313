@@ -1,5 +1,6 @@
 """Baseline models, label rules, cross-validation and blending."""
 import numpy as np
+from sklearn.base import clone
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import FeatureUnion, Pipeline
@@ -14,8 +15,13 @@ def majority_top3(y_train, n_rows):
     return [top] * n_rows
 
 
-def train_baseline(texts, y, C=5.0, class_weight=None):
-    """TF-IDF (word + character n-grams) followed by multinomial logistic regression."""
+def train_baseline(texts, y, C=5.0, class_weight=None, classifier=None):
+    """TF-IDF (word + character n-grams) followed by multinomial logistic regression.
+
+    Another scikit-learn classifier can take the place of the logistic regression.
+    """
+    if classifier is None:
+        classifier = LogisticRegression(C=C, max_iter=2000, class_weight=class_weight)
     features = FeatureUnion([
         ("word", TfidfVectorizer(ngram_range=(1, 2), min_df=2, sublinear_tf=True)),
         ("char", TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 5), min_df=3,
@@ -23,7 +29,7 @@ def train_baseline(texts, y, C=5.0, class_weight=None):
     ])
     model = Pipeline([
         ("tfidf", features),
-        ("clf", LogisticRegression(C=C, max_iter=2000, class_weight=class_weight)),
+        ("clf", clone(classifier)),
     ])
     model.fit(texts, y)
     return model
@@ -70,10 +76,10 @@ def align_proba(proba, classes, all_labels):
     return aligned
 
 
-def train_per_question(df, C=5.0, class_weight=None):
-    """One TF-IDF + logistic regression per question: {QuestionId: model}."""
+def train_per_question(df, C=5.0, class_weight=None, classifier=None):
+    """One TF-IDF + classifier (default: logistic regression) per question: {QuestionId: model}."""
     return {
-        question: train_baseline(rows["text"], rows["target"], C, class_weight)
+        question: train_baseline(rows["text"], rows["target"], C, class_weight, classifier)
         for question, rows in df.groupby("QuestionId")
     }
 
